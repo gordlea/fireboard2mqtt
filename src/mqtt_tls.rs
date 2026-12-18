@@ -11,6 +11,7 @@ use std::{fs, sync::Arc};
 use anyhow::{bail, Context, Result};
 use log::{debug, warn};
 use rumqttc::tokio_rustls::rustls::{
+    crypto::aws_lc_rs,
     pki_types::{pem::PemObject, CertificateDer},
     ClientConfig, RootCertStore,
 };
@@ -48,7 +49,9 @@ pub fn build_tls_transport(ca_file: Option<&str>) -> Result<Transport> {
         bail!("no trusted root certificates available: the platform certificate store is empty and no FB2MQTT_MQTT_TLS_CA_FILE was given");
     }
 
-    let client_config = ClientConfig::builder()
+    let client_config = ClientConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+        .with_safe_default_protocol_versions()
+        .context("could not configure TLS protocol versions")?
         .with_root_certificates(root_store)
         .with_no_client_auth();
 
